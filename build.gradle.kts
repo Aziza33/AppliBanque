@@ -1,4 +1,3 @@
-
 plugins {
     // Active le langage Java
     java
@@ -27,43 +26,82 @@ repositories {
 }
 
 dependencies {
-    // Fonctionnalités de base de Spring Boot
+
+    // ========================================
+    // 1. SPRING BOOT ET API REST
+    // ========================================
+
     implementation("org.springframework.boot:spring-boot-starter")
 
-    // Permet de créer une API REST
     implementation("org.springframework.boot:spring-boot-starter-web")
 
-    // Affiche les journaux de l'application
     implementation("org.springframework.boot:spring-boot-starter-logging")
 
-    // Vérifie les données reçues (@NotBlank, @Size...)
     implementation("org.springframework.boot:spring-boot-starter-validation")
 
-    // Génère la documentation Swagger / OpenAPI
+    // Documentation Swagger / OpenAPI
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
 
-    // Génère les identifiants uniques ULID
+    // Génération des identifiants uniques ULID
     implementation("com.github.f4b6a3:ulid-creator:5.2.3")
 
-    // Ajout dépendances Spring JDBC et PostgreSQL
+
+    // ========================================
+    // 2. PERSISTANCE ET BASE DE DONNÉES
+    // ========================================
+
+    // Spring JDBC
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
 
-    // Driver PostgreSQL : permet à Java de communiquer avec PostgreSQL
+    // Driver PostgreSQL
     runtimeOnly("org.postgresql:postgresql")
 
-    // Ajout dépendance Liquibase
+    // Gestion des migrations de la base de données
     implementation("org.springframework.boot:spring-boot-starter-liquibase")
 
-    // Spring Data JPA : gestion de la persistance des objets Java
+    // Spring Data JPA
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 
-    // Moteur de templates pour générer les pages HTML
+
+    // ========================================
+    // 3. INTERFACE WEB - TP5
+    // ========================================
+
+    // Moteur de templates Thymeleaf
     implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
 
 
-    // Bibliothèques pour les tests
+    // ========================================
+    // 4. AUTHENTIFICATION ET SÉCURITÉ - TP6
+    // ========================================
+
+    // Spring Security
+    implementation("org.springframework.boot:spring-boot-starter-security")
+
+    // Version commune des bibliothèques JWT
+    val jwtVersion = "0.12.6"
+
+    // API de création et de validation des JWT
+    implementation("io.jsonwebtoken:jjwt-api:$jwtVersion")
+
+    // Implémentation de JWT
+    runtimeOnly("io.jsonwebtoken:jjwt-impl:$jwtVersion")
+
+    // Sérialisation et désérialisation JSON
+    runtimeOnly("io.jsonwebtoken:jjwt-jackson:$jwtVersion")
+
+
+    // ========================================
+    // 5. TESTS AUTOMATISÉS
+    // ========================================
+
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+
+    // Tests d'authentification et d'autorisation
+    testImplementation("org.springframework.security:spring-security-test")
+
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
