@@ -6,32 +6,31 @@ import com.AppliBanque.Appli.domain.usecase.ListAccounts;
 
 import com.AppliBanque.Appli.infrastructure.driving.rest.dto.AccountDTO;
 import com.AppliBanque.Appli.infrastructure.driving.rest.dto.CreateAccountRequest;
+import com.AppliBanque.Appli.infrastructure.driving.security.UserPrincipal;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import java.util.List;
 
-
-// Documentation Swagger
 @Tag(
         name = "Gestion des comptes bancaires",
-        description = "Création et consultation des comptes d'un client"
+        description = "Création et consultation des comptes du client authentifié"
 )
 
-// Indique que cette classe est un contrôleur REST
+@SecurityRequirement(name = "bearerAuth")
+
 @RestController
-
-// URL commune à toutes les méthodes du contrôleur
-@RequestMapping("/api/clients/{clientId}/accounts")
+@RequestMapping("/api/accounts")
 public class AccountController {
-
 
     // ==========================================
     // 1. DÉCLARATION DES DÉPENDANCES
@@ -40,20 +39,18 @@ public class AccountController {
     private final CreateAccount createAccount;
     private final ListAccounts listAccounts;
 
-
     // ==========================================
     // 2. INJECTION DES DÉPENDANCES
     // ==========================================
 
-    // Spring injecte automatiquement les deux use cases
     public AccountController(
             CreateAccount createAccount,
-            ListAccounts listAccounts) {
+            ListAccounts listAccounts
+    ) {
 
         this.createAccount = createAccount;
         this.listAccounts = listAccounts;
     }
-
 
     // ==========================================
     // 3. CRÉER UN COMPTE BANCAIRE : POST
@@ -62,55 +59,60 @@ public class AccountController {
     @Operation(summary = "Créer un compte bancaire")
     @ApiResponse(responseCode = "201", description = "Compte créé")
     @ApiResponse(responseCode = "400", description = "Données invalides")
+    @ApiResponse(responseCode = "401", description = "Authentification requise")
+    @ApiResponse(responseCode = "403", description = "Accès interdit")
     @ApiResponse(responseCode = "404", description = "Client inexistant")
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AccountDTO create(
 
-            // Récupérer l'identifiant du client dans l'URL
-            @PathVariable("clientId") String clientId,
+            // Récupérer l'utilisateur authentifié
+            // depuis le contexte Spring Security
+            @AuthenticationPrincipal UserPrincipal principal,
 
             // Récupérer et valider les données JSON
-            @Valid @RequestBody CreateAccountRequest request) {
+            @Valid @RequestBody CreateAccountRequest request
+    ) {
 
-        // Appeler le use case de création du compte
+        // Récupérer le clientId issu du JWT vérifié
+        String clientId = principal.clientId();
+
+        // Créer un compte pour le client authentifié
         Account account = createAccount.execute(
                 clientId,
                 request.type(),
                 request.name()
         );
 
-        // Transformer le compte métier en DTO
         return toDTO(account);
     }
 
-
     // ==========================================
-    // 4. LISTER LES COMPTES D'UN CLIENT : GET
+    // 4. LISTER LES COMPTES BANCAIRES : GET
     // ==========================================
 
-    @Operation(summary = "Lister les comptes bancaires d'un client")
+    @Operation(summary = "Lister mes comptes bancaires")
     @ApiResponse(responseCode = "200", description = "Liste des comptes")
+    @ApiResponse(responseCode = "401", description = "Authentification requise")
+    @ApiResponse(responseCode = "403", description = "Accès interdit")
     @ApiResponse(responseCode = "404", description = "Client inexistant")
 
     @GetMapping
     public List<AccountDTO> list(
-            @PathVariable("clientId") String clientId) {
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
 
-        // Récupérer les comptes du client
+        // Récupérer le clientId issu du JWT vérifié
+        String clientId = principal.clientId();
+
+        // Retourner uniquement les comptes
+        // appartenant au client authentifié
         return listAccounts.execute(clientId)
-
-                // Parcourir les comptes
                 .stream()
-
-                // Transformer chaque compte en DTO
                 .map(this::toDTO)
-
-                // Retourner la liste des DTO
                 .toList();
     }
-
 
     // ==========================================
     // 5. MAPPING : ACCOUNT VERS ACCOUNTDTO
