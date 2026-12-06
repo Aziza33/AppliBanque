@@ -1,87 +1,59 @@
 package com.AppliBanque.Appli.infrastructure.application.config;
 
-// On importe notre interface ClientRepository.
-// Elle définit comment enregistrer et rechercher les clients.
 import com.AppliBanque.Appli.domain.port.ClientRepository;
+import com.AppliBanque.Appli.domain.port.AccountRepository;
+import com.AppliBanque.Appli.domain.port.UserRepository;
+import com.AppliBanque.Appli.domain.port.PasswordHasher;
 
-// On importe le use case qui crée un client.
 import com.AppliBanque.Appli.domain.usecase.CreateClient;
-
-// On importe le use case qui liste les clients.
 import com.AppliBanque.Appli.domain.usecase.ListClients;
+import com.AppliBanque.Appli.domain.usecase.GetClient;
+import com.AppliBanque.Appli.domain.usecase.CreateAccount;
+import com.AppliBanque.Appli.domain.usecase.ListAccounts;
+import com.AppliBanque.Appli.domain.usecase.CreateUser;
+import com.AppliBanque.Appli.domain.usecase.FindUser;
 
-// On importe les annotations Spring.
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-// On importe notre interface AccountRepository.
-// Elle définit comment enregistrer et rechercher les comptes.
-import com.AppliBanque.Appli.domain.port.AccountRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-// On importe le use case qui crée un compte bancaire.
-import com.AppliBanque.Appli.domain.usecase.CreateAccount;
-
-// On importe le use case qui liste les comptes d'un client.
-import com.AppliBanque.Appli.domain.usecase.ListAccounts;
-
-// On importe le use case qui récupère un client
-// à partir de son identifiant unique.
-import com.AppliBanque.Appli.domain.usecase.GetClient;
-
-
-// On dit à Spring :
-// "Cette classe explique comment fabriquer certains objets."
 @Configuration
 public class UseCaseConfiguration {
 
+    // ========================================
+    // 1. CRÉATION D'UN CLIENT
+    // ========================================
 
-    // ==========================================
-    // 1. CONFIGURER LA CRÉATION D'UN CLIENT
-    // ==========================================
-
-    // @Bean demande à Spring de créer et gérer cet objet.
     @Bean
     public CreateClient createClient(
             ClientRepository clientRepository
     ) {
 
-        // Spring nous fournit un repository.
-        // On le donne à CreateClient pour qu'il
-        // puisse enregistrer des clients.
-
         return new CreateClient(clientRepository);
     }
 
-
-    // ==========================================
-    // 2. CONFIGURER LA LISTE DES CLIENTS
-    // ==========================================
+    // ========================================
+    // 2. LISTE DES CLIENTS
+    // ========================================
 
     @Bean
     public ListClients listClients(
             ClientRepository clientRepository
     ) {
 
-        // On utilise le même repository
-        // pour retrouver les clients enregistrés.
-
         return new ListClients(clientRepository);
     }
 
+    // ========================================
+    // 3. CRÉATION D'UN COMPTE BANCAIRE
+    // ========================================
 
-    // ==========================================
-    // 3. CONFIGURER LA CRÉATION D'UN COMPTE
-    // ==========================================
-
-    // Spring injecte les repositories nécessaires.
     @Bean
     public CreateAccount createAccount(
             AccountRepository accountRepository,
             ClientRepository clientRepository
     ) {
-
-        // AccountRepository permet d'enregistrer le compte.
-        // ClientRepository permet de vérifier que le client existe.
 
         return new CreateAccount(
                 accountRepository,
@@ -89,20 +61,15 @@ public class UseCaseConfiguration {
         );
     }
 
+    // ========================================
+    // 4. LISTE DES COMPTES BANCAIRES
+    // ========================================
 
-    // ==========================================
-    // 4. CONFIGURER LA LISTE DES COMPTES
-    // ==========================================
-
-    // Spring injecte les repositories nécessaires.
     @Bean
     public ListAccounts listAccounts(
             AccountRepository accountRepository,
             ClientRepository clientRepository
     ) {
-
-        // AccountRepository permet de retrouver les comptes.
-        // ClientRepository permet de vérifier que le client existe.
 
         return new ListAccounts(
                 accountRepository,
@@ -110,31 +77,55 @@ public class UseCaseConfiguration {
         );
     }
 
+    // ========================================
+    // 5. RECHERCHE D'UN CLIENT
+    // ========================================
 
-    // ==========================================
-    // 5. CONFIGURER LA RECHERCHE D'UN CLIENT
-    // ==========================================
-
-    // @Bean demande à Spring de créer et gérer
-    // une instance du use case GetClient.
     @Bean
     public GetClient getClient(
             ClientRepository clientRepository
     ) {
 
-        // Spring recherche une implémentation
-        // de l'interface ClientRepository.
-
-        // Dans notre application, cette implémentation
-        // est JdbcClientRepository.
-
-        // On transmet le repository au constructeur
-        // de GetClient pour lui permettre de rechercher
-        // un client à partir de son identifiant ULID.
-
-        // Spring pourra ensuite injecter ce use case
-        // dans notre PageController.
-
         return new GetClient(clientRepository);
+    }
+
+    // ========================================
+    // 6. CRÉATION D'UN UTILISATEUR - TP6
+    // ========================================
+
+    @Bean
+    public CreateUser createUser(
+            UserRepository userRepository,
+            CreateClient createClient,
+            PasswordHasher passwordHasher
+    ) {
+
+        return new CreateUser(
+                userRepository,
+                createClient,
+                passwordHasher
+        );
+    }
+
+    // ========================================
+    // 7. RECHERCHE D'UN UTILISATEUR - TP6
+    // ========================================
+
+    @Bean
+    public FindUser findUser(
+            UserRepository userRepository
+    ) {
+
+        return new FindUser(userRepository);
+    }
+
+    // ========================================
+    // 8. HACHAGE DES MOTS DE PASSE - TP6
+    // ========================================
+
+    @Bean
+    public BCryptPasswordEncoder passwordEncoder() {
+
+        return new BCryptPasswordEncoder();
     }
 }

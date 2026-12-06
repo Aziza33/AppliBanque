@@ -3,29 +3,21 @@ databaseChangeLog:
 
   # Première migration : création de la table clients
   - changeSet:
-
-      # Identifiant unique de la migration
       id: 001-create-clients-table
-
-      # Auteur de la migration
       author: aziza
 
-      # Vérifier que la table clients n'existe pas déjà
       preConditions:
         - onFail: MARK_RAN
         - not:
             - tableExists:
                 tableName: clients
 
-      # Modifications à effectuer dans la BDD
       changes:
         - createTable:
             tableName: clients
 
-            # Définition des colonnes
             columns:
 
-              # Identifiant unique du client (ULID)
               - column:
                   name: id
                   type: varchar(26)
@@ -33,14 +25,12 @@ databaseChangeLog:
                     primaryKey: true
                     nullable: false
 
-              # Prénom du client
               - column:
                   name: first_name
                   type: varchar(50)
                   constraints:
                     nullable: false
 
-              # Nom du client
               - column:
                   name: last_name
                   type: varchar(50)
@@ -50,24 +40,16 @@ databaseChangeLog:
 
   # Deuxième migration : création de la table accounts
   - changeSet:
-
-      # Identifiant unique de la migration
       id: 002-create-accounts-table
-
-      # Auteur de la migration
       author: aziza
 
-      # Modifications à effectuer dans la BDD
       changes:
 
-        # 1. Création de la table accounts
         - createTable:
             tableName: accounts
 
-            # Définition des colonnes
             columns:
 
-              # Identifiant unique du compte bancaire (ULID)
               - column:
                   name: id
                   type: varchar(26)
@@ -75,37 +57,30 @@ databaseChangeLog:
                     primaryKey: true
                     nullable: false
 
-              # Identifiant du client propriétaire du compte
               - column:
                   name: client_id
                   type: varchar(26)
                   constraints:
                     nullable: false
 
-              # Solde du compte bancaire
               - column:
                   name: balance
                   type: numeric(19,2)
                   constraints:
                     nullable: false
 
-              # Type de compte bancaire défini dans AccountType
               - column:
                   name: type
                   type: varchar(30)
                   constraints:
                     nullable: false
 
-              # Nom du compte bancaire
               - column:
                   name: name
                   type: varchar(100)
                   constraints:
                     nullable: false
 
-
-        # 2. Création de la clé étrangère
-        # Relier chaque compte bancaire à un client existant
         - addForeignKeyConstraint:
             constraintName: fk_accounts_clients
             baseTableName: accounts
@@ -113,9 +88,6 @@ databaseChangeLog:
             referencedTableName: clients
             referencedColumnNames: id
 
-
-        # 3. Création d'un index
-        # Optimiser la recherche des comptes d'un client
         - createIndex:
             indexName: idx_accounts_client_id
             tableName: accounts
@@ -123,9 +95,6 @@ databaseChangeLog:
               - column:
                   name: client_id
 
-
-        # 4. Vérification des types de comptes autorisés
-        # Garantir la cohérence avec notre enum AccountType
         - sql:
             sql: |
               ALTER TABLE accounts
@@ -140,3 +109,58 @@ databaseChangeLog:
                   'PEA',
                   'CTO'
               ));
+
+
+  # Troisième migration : création de la table users - TP6
+  - changeSet:
+      id: 003-create-users-table
+      author: aziza
+
+      changes:
+
+        # 1. Création de la table users
+        - createTable:
+            tableName: users
+
+            columns:
+
+              # Identifiant unique ULID
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              # Identifiant de connexion unique
+              - column:
+                  name: login
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_users_login
+
+              # Mot de passe haché avec BCrypt
+              - column:
+                  name: password
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+
+              # Identifiant du client associé
+              - column:
+                  name: client_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_users_client_id
+
+        # 2. Création de la clé étrangère
+        - addForeignKeyConstraint:
+            constraintName: fk_users_clients
+            baseTableName: users
+            baseColumnNames: client_id
+            referencedTableName: clients
+            referencedColumnNames: id
