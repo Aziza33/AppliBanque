@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AppliBanque - Comptes bancaires</title>
+
+    <!-- Intégration de Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <!-- Notre fichier JavaScript -->
+    <script th:src="@{/js/app.js}" defer></script>
+
+    <!-- Intégration d'Alpine.js -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"
+            defer></script>
+
+    <!-- Masquer les éléments avant l'initialisation d'Alpine.js -->
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+    </style>
+
+</head>
+
+<body class="bg-light">
+
+<!-- ======================================== -->
+<!-- 1. BARRE DE NAVIGATION                    -->
+<!-- ======================================== -->
+
+<nav class="navbar navbar-dark bg-dark">
+
+    <div class="container">
+
+        <a class="navbar-brand fw-bold" th:href="@{/index}">
+            AppliBanque
+        </a>
+
+        <span class="navbar-text">
+            Espace de gestion bancaire
+        </span>
+
+    </div>
+
+</nav>
+
+<!-- ======================================== -->
+<!-- 2. INITIALISATION D'ALPINE.JS              -->
+<!-- ======================================== -->
+
+<!--
+    Thymeleaf transmet l'identifiant du client
+    dans l'attribut data-client-id.
+
+    Alpine.js initialise le composant accountManager
+    et charge les comptes bancaires.
+
+    Il charge également les types de comptes
+    et leurs noms autorisés depuis notre API REST.
+-->
+
+<main class="container py-5"
+      th:data-client-id="${clientId}"
+      x-data="accountManager($el.dataset.clientId)"
+      x-init="loadAccounts(); loadAccountTypes()"
+      x-cloak>
+
+    <!-- ======================================== -->
+    <!-- 3. EN-TÊTE DE LA PAGE                     -->
+    <!-- ======================================== -->
+
+    <a th:href="@{/index}"
+       class="btn btn-outline-secondary mb-4">
+        &larr; Retour aux clients
+    </a>
+
+    <h1 class="fw-bold">Comptes bancaires</h1>
+
+    <p class="text-secondary">
+        Consultez et gérez les comptes bancaires du client.
+    </p>
+
+    <p class="small text-secondary">
+
+        Identifiant du client :
+
+        <span th:text="${clientId}"></span>
+
+    </p>
+
+    <!-- ======================================== -->
+    <!-- 4. MESSAGES DE CONFIRMATION ET D'ERREUR   -->
+    <!-- ======================================== -->
+
+    <!-- Afficher un message de confirmation -->
+    <div class="alert alert-success"
+         role="alert"
+         x-show="successMessage"
+         x-text="successMessage">
+    </div>
+
+    <!-- Afficher un message d'erreur -->
+    <div class="alert alert-danger"
+         role="alert"
+         x-show="errorMessage"
+         x-text="errorMessage">
+    </div>
+
+    <!-- Afficher une erreur de chargement des types de comptes -->
+    <div class="alert alert-danger"
+         role="alert"
+         x-show="typesLoadFailed">
+
+        <p class="mb-2"
+           x-text="typesErrorMessage">
+        </p>
+
+        <!-- Permettre de relancer le chargement du catalogue -->
+        <button type="button"
+                class="btn btn-outline-danger btn-sm"
+                @click="loadAccountTypes()"
+                :disabled="loadingTypes">
+            Réessayer
+        </button>
+
+    </div>
+
+    <!-- ======================================== -->
+    <!-- 5. INDICATEURS BANCAIRES                  -->
+    <!-- ======================================== -->
+
+    <div class="row g-3 mb-4">
+
+        <!-- Nombre de comptes bancaires -->
+        <div class="col-md-6">
+
+            <div class="card shadow-sm border-0">
+
+                <div class="card-body">
+
+                    <p class="text-secondary mb-1">
+                        Nombre de comptes
+                    </p>
+
+                    <h2 class="fw-bold text-primary"
+                        x-text="loading || loadFailed
+                            ? '—'
+                            : accounts.length">
+                    </h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Solde total des comptes -->
+        <div class="col-md-6">
+
+            <div class="card shadow-sm border-0">
+
+                <div class="card-body">
+
+                    <p class="text-secondary mb-1">
+                        Solde total
+                    </p>
+
+                    <h2 class="fw-bold text-success"
+                        x-text="loading || loadFailed
+                            ? '—'
+                            : formatBalance(totalBalance)">
+                    </h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ======================================== -->
+    <!-- 6. FORMULAIRE DE CRÉATION D'UN COMPTE     -->
+    <!-- ======================================== -->
+
+    <div class="card shadow-sm border-0 mb-4">
+
+        <div class="card-header bg-white py-3">
+
+            <h2 class="h5 mb-0">
+                Créer un compte bancaire
+            </h2>
+
+        </div>
+
+        <div class="card-body">
+
+            <!-- Message pendant le chargement des types -->
+            <div class="text-secondary mb-3"
+                 x-show="loadingTypes">
+
+                <span class="spinner-border spinner-border-sm"
+                      role="status">
+                </span>
+
+                Chargement des types de comptes...
+
+            </div>
+
+            <!--
+                Alpine.js intercepte la soumission
+                pour éviter le rechargement de la page.
+            -->
+
+            <form @submit.prevent="createAccount()">
+
+                <div class="row g-3">
+
+                    <!-- Type du compte -->
+                    <div class="col-md-5">
+
+                        <label for="accountType"
+                               class="form-label">
+                            Type de compte
+                        </label>
+
+                        <select id="accountType"
+                                class="form-select"
+                                x-model="newAccount.type"
+                                @change="onTypeChange()"
+                                :disabled="loadingTypes
+                                    || typesLoadFailed
+                                    || submitting"
+                                required>
+
+                            <option value="">
+                                Sélectionner un type
+                            </option>
+
+                            <!--
+                                Parcourir les types de comptes
+                                récupérés depuis notre API REST.
+                            -->
+                            <template x-for="accountType in accountTypes"
+                                      :key="accountType.type">
+
+                                <option :value="accountType.type"
+                                        x-text="accountType.label">
+                                </option>
+
+                            </template>
+
+                        </select>
+
+                    </div>
+
+                    <!-- Nom du compte -->
+                    <div class="col-md-5">
+
+                        <label for="accountName"
+                               class="form-label">
+                            Nom du compte
+                        </label>
+
+                        <!--
+                            Les noms proposés dépendent
+                            du type de compte sélectionné.
+                        -->
+                        <select id="accountName"
+                                class="form-select"
+                                x-model="newAccount.name"
+                                :disabled="!newAccount.type
+                                    || loadingTypes
+                                    || typesLoadFailed
+                                    || submitting"
+                                required>
+
+                            <option value=""
+                                    x-text="newAccount.type
+                                        ? 'Sélectionner un nom'
+                                        : 'Sélectionner d’abord un type'">
+                            </option>
+
+                            <!-- Parcourir les noms autorisés -->
+                            <template x-for="name in allowedNames"
+                                      :key="name">
+
+                                <option :value="name"
+                                        x-text="name">
+                                </option>
+
+                            </template>
+
+                        </select>
+
+                    </div>
+
+                    <!-- Bouton de création -->
+                    <div class="col-md-2 d-flex align-items-end">
+
+                        <button type="submit"
+                                class="btn btn-primary w-100"
+                                :disabled="submitting
+                                    || loading
+                                    || loadFailed
+                                    || loadingTypes
+                                    || typesLoadFailed
+                                    || !newAccount.type
+                                    || !newAccount.name"
+                                x-text="submitting ? 'Création...' : 'Créer'">
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+            <!-- Le solde initial est défini par notre use case -->
+            <p class="small text-secondary mt-3 mb-0">
+                Le solde initial du compte est fixé à 0,00 €.
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- ======================================== -->
+    <!-- 7. LISTE DES COMPTES BANCAIRES            -->
+    <!-- ======================================== -->
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+
+            <h2 class="h5 mb-0">
+                Liste des comptes bancaires
+            </h2>
+
+        </div>
+
+        <div class="card-body">
+
+            <!-- Message pendant le chargement -->
+            <div class="text-center py-4"
+                 x-show="loading">
+
+                <div class="spinner-border text-primary"
+                     role="status">
+                </div>
+
+                <p class="text-secondary mt-2">
+                    Chargement des comptes...
+                </p>
+
+            </div>
+
+            <!-- Message si le client ne possède aucun compte -->
+            <div class="text-center text-secondary py-4"
+                 x-show="!loading && !loadFailed && accounts.length === 0">
+
+                Aucun compte bancaire enregistré.
+
+            </div>
+
+            <!-- Message si le chargement des comptes a échoué -->
+            <div class="text-center py-4"
+                 x-show="!loading && loadFailed">
+
+                <p class="text-danger">
+                    Impossible de charger les comptes bancaires.
+                </p>
+
+                <button type="button"
+                        class="btn btn-outline-primary"
+                        @click="loadAccounts()">
+                    Réessayer
+                </button>
+
+            </div>
+
+            <!-- Tableau des comptes bancaires -->
+            <div class="table-responsive"
+                 x-show="!loading && !loadFailed && accounts.length > 0">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+
+                    <tr>
+                        <th>Nom du compte</th>
+                        <th>Type de compte</th>
+                        <th class="text-end">Solde</th>
+                    </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                    <!-- Parcourir les comptes avec Alpine.js -->
+                    <template x-for="account in accounts"
+                              :key="account.id">
+
+                        <tr>
+
+                            <!-- Nom du compte -->
+                            <td x-text="account.name"></td>
+
+                            <!-- Type du compte -->
+                            <td>
+
+                                <span class="badge text-bg-primary"
+                                      x-text="getAccountLabel(account.type)">
+                                </span>
+
+                            </td>
+
+                            <!-- Solde du compte -->
+                            <td class="text-end fw-bold"
+                                :class="account.balance < 0
+                                    ? 'text-danger'
+                                    : 'text-success'"
+                                x-text="formatBalance(account.balance)">
+                            </td>
+
+                        </tr>
+
+                    </template>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</main>
+
+<!-- ======================================== -->
+<!-- 8. PIED DE PAGE                           -->
+<!-- ======================================== -->
+
+<footer class="text-center text-secondary py-4">
+
+    AppliBanque — Application de gestion bancaire
+
+</footer>
+
+</body>
+
+</html>

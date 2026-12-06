@@ -1,4 +1,3 @@
-
 package com.AppliBanque.Appli.infrastructure.driven.jdbc;
 
 // On importe notre modèle Client.
@@ -23,6 +22,9 @@ import java.util.List;
 
 // Permet d'associer un paramètre SQL à une valeur.
 import java.util.Map;
+
+// Permet de gérer la présence ou l'absence d'un client.
+import java.util.Optional;
 
 
 @Repository
@@ -148,5 +150,66 @@ public class JdbcClientRepository implements ClientRepository {
         );
 
         return Boolean.TRUE.equals(exists);
+    }
+
+
+    // ========================================
+    // 6. VÉRIFIER SI UN CLIENT EXISTE PAR SON ID : existsById()
+    // ========================================
+
+    @Override
+    public boolean existsById(String id) {
+
+        // Requête SQL permettant de vérifier l'existence du client
+        String sql = """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM clients
+                    WHERE id = :id
+                )
+                """;
+
+        // Associer le paramètre SQL à l'identifiant du client
+        Map<String, Object> params = Map.of("id", id);
+
+        // Exécuter la requête et récupérer un booléen
+        Boolean exists = jdbcTemplate.queryForObject(
+                sql, params, Boolean.class
+        );
+
+        // Retourner true si le client existe, false sinon
+        return Boolean.TRUE.equals(exists);
+    }
+
+
+    // ========================================
+    // 7. RECHERCHER UN CLIENT PAR SON ID : findById()
+    // ========================================
+
+    @Override
+    public Optional<Client> findById(String id) {
+
+        // Requête SQL permettant de récupérer
+        // les informations d'un client à partir de son identifiant.
+        String sql = """
+                SELECT id, first_name, last_name
+                FROM clients
+                WHERE id = :id
+                """;
+
+        // Associer le paramètre SQL à l'identifiant recherché.
+        Map<String, Object> params = Map.of("id", id);
+
+        // Exécuter la requête SELECT.
+        // MAPPER transforme le résultat en objet Client.
+        List<Client> clients = jdbcTemplate.query(
+                sql,
+                params,
+                MAPPER
+        );
+
+        // Récupérer le premier résultat sous forme d'Optional.
+        // Si aucun client n'est trouvé, retourner Optional.empty().
+        return clients.stream().findFirst();
     }
 }

@@ -1,10 +1,29 @@
-
 spring:
   application:
     name: AppliBanque
 
+  # Configuration de la connexion à PostgreSQL
   datasource:
     url: jdbc:postgresql://localhost:5432/applibanque
     username: postgres
-    password: "MDP"
+    password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
+
+  # Configuration des migrations de la base de données
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+
+  # Configuration de Spring Data JPA
+  jpa:
+    hibernate:
+      # Vérifier la correspondance entre les entités
+      # JPA et les tables de la base de données
+      ddl-auto: validate
+
+    # Afficher les requêtes SQL générées par Hibernate
+    show-sql: true
+
+    # Améliorer la lisibilité des requêtes SQL
+    properties:
+      hibernate:
+        format_sql: true

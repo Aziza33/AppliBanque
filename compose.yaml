@@ -1,0 +1,28 @@
+services:
+
+  # Service PostgreSQL
+  postgres:
+
+    # Image officielle PostgreSQL
+    image: postgres:18
+
+    # Nom du conteneur
+    container_name: applibanque-postgres
+
+    # Configuration de la base de données
+    environment:
+      POSTGRES_DB: applibanque
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    # Port externe : port interne
+    ports:
+      - "5433:5432"
+
+    # Persistance des données
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+# Volume de stockage permanent
+volumes:
+  postgres_data:

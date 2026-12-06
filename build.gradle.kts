@@ -47,7 +47,18 @@ dependencies {
 
     // Ajout dépendances Spring JDBC et PostgreSQL
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
+
+    // Driver PostgreSQL : permet à Java de communiquer avec PostgreSQL
     runtimeOnly("org.postgresql:postgresql")
+
+    // Ajout dépendance Liquibase
+    implementation("org.springframework.boot:spring-boot-starter-liquibase")
+
+    // Spring Data JPA : gestion de la persistance des objets Java
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+
+    // Moteur de templates pour générer les pages HTML
+    implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
 
 
     // Bibliothèques pour les tests
