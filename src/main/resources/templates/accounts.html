@@ -38,32 +38,7 @@
 <!-- 1. BARRE DE NAVIGATION                    -->
 <!-- ======================================== -->
 
-<nav class="navbar navbar-dark bg-dark">
-
-    <div class="container">
-
-        <a class="navbar-brand fw-bold"
-           th:href="@{/accounts}">
-            AppliBanque
-        </a>
-
-        <div class="d-flex align-items-center gap-3">
-
-            <span class="navbar-text d-none d-md-inline">
-                Mon espace bancaire
-            </span>
-
-            <button type="button"
-                    class="btn btn-outline-light btn-sm"
-                    @click="logout()">
-                Déconnexion
-            </button>
-
-        </div>
-
-    </div>
-
-</nav>
+<div th:replace="~{fragments/navbar :: navbar('accounts')}"></div>
 
 <!-- ======================================== -->
 <!-- 2. CHARGEMENT DU PROFIL                   -->
@@ -501,11 +476,7 @@
 <!-- 9. FOOTER                                -->
 <!-- ======================================== -->
 
-<footer class="text-center text-secondary py-4">
-
-    AppliBanque — Application de gestion bancaire
-
-</footer>
+<div th:replace="~{fragments/footer :: footer}"></div>
 
 </body>
 

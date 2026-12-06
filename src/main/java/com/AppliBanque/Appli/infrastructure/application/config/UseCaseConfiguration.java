@@ -4,6 +4,7 @@ import com.AppliBanque.Appli.domain.port.ClientRepository;
 import com.AppliBanque.Appli.domain.port.AccountRepository;
 import com.AppliBanque.Appli.domain.port.UserRepository;
 import com.AppliBanque.Appli.domain.port.PasswordHasher;
+import com.AppliBanque.Appli.domain.port.StockRepository;
 
 import com.AppliBanque.Appli.domain.usecase.CreateClient;
 import com.AppliBanque.Appli.domain.usecase.ListClients;
@@ -12,6 +13,7 @@ import com.AppliBanque.Appli.domain.usecase.CreateAccount;
 import com.AppliBanque.Appli.domain.usecase.ListAccounts;
 import com.AppliBanque.Appli.domain.usecase.CreateUser;
 import com.AppliBanque.Appli.domain.usecase.FindUser;
+import com.AppliBanque.Appli.domain.usecase.ListStocks;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -127,5 +129,17 @@ public class UseCaseConfiguration {
     public BCryptPasswordEncoder passwordEncoder() {
 
         return new BCryptPasswordEncoder();
+    }
+
+    // ========================================
+    // 9. LISTE DES COURS DE BOURSE - ÉVALUATION
+    // ========================================
+
+    @Bean
+    public ListStocks listStocks(
+            StockRepository stockRepository
+    ) {
+
+        return new ListStocks(stockRepository);
     }
 }

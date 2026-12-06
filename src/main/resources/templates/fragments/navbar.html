@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+<!-- Fragment de navigation réutilisable -->
+<nav th:fragment="navbar(activePage)"
+     class="navbar navbar-dark bg-dark">
+
+    <div class="container">
+
+        <!-- Nom de l'application -->
+        <a class="navbar-brand fw-bold"
+           th:href="@{/accounts}">
+
+            AppliBanque
+
+        </a>
+
+        <div class="d-flex align-items-center flex-wrap gap-3">
+
+            <!-- Navigation vers les comptes bancaires -->
+            <a class="nav-link text-white-50"
+               th:href="@{/accounts}"
+               th:classappend="${activePage == 'accounts'}
+                   ? 'text-white fw-bold' : ''"
+               th:attr="aria-current=${activePage == 'accounts'}
+                   ? 'page' : null">
+
+                Mes comptes
+
+            </a>
+
+            <!-- Navigation vers les cours de bourse -->
+            <a class="nav-link text-white-50"
+               th:href="@{/stocks}"
+               th:classappend="${activePage == 'stocks'}
+                   ? 'text-white fw-bold' : ''"
+               th:attr="aria-current=${activePage == 'stocks'}
+                   ? 'page' : null">
+
+                Cours de bourse
+
+            </a>
+
+            <!-- Déconnexion -->
+            <button type="button"
+                    class="btn btn-outline-light btn-sm"
+                    @click="logout()">
+
+                Déconnexion
+
+            </button>
+
+        </div>
+
+    </div>
+
+</nav>
+
+</body>
+
+</html>

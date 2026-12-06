@@ -46,4 +46,14 @@ public class PageController {
 
         return "accounts";
     }
+
+    // ========================================
+    // 5. PAGE DES COURS DE BOURSE
+    // ========================================
+
+    @GetMapping("/stocks")
+    public String stocks() {
+
+        return "stocks";
+    }
 }

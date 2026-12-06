@@ -164,3 +164,93 @@ databaseChangeLog:
             baseColumnNames: client_id
             referencedTableName: clients
             referencedColumnNames: id
+
+
+  # ========================================
+  # ÉVALUATION : COURS DE BOURSE
+  # ========================================
+
+  # Quatrième migration : création de la table stocks
+  - changeSet:
+      id: 004-create-stocks-table
+      author: aziza
+
+      changes:
+
+        - createTable:
+            tableName: stocks
+
+            columns:
+
+              # Identifiant unique
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+
+              # Symbole boursier unique
+              - column:
+                  name: symbol
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_stocks_symbol
+
+              # Nom de l'entreprise
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+
+              # Prix de l'action en euros
+              - column:
+                  name: price
+                  type: numeric(19,2)
+                  constraints:
+                    nullable: false
+
+              # Variation du cours en pourcentage
+              - column:
+                  name: variation
+                  type: numeric(10,2)
+                  constraints:
+                    nullable: false
+
+        # Garantir un prix strictement positif
+        - sql:
+            sql: |
+              ALTER TABLE stocks
+              ADD CONSTRAINT chk_stocks_price
+              CHECK (price > 0);
+
+
+  # Cinquième migration : insertion des données fictives
+  - changeSet:
+      id: 005-insert-stocks-data
+      author: aziza
+
+      changes:
+
+        # Données de démonstration
+        # Aucun appel à une API externe
+        # Les prix ne correspondent pas aux cours réels
+
+        - sql:
+            sql: |
+              INSERT INTO stocks
+                  (id, symbol, name, price, variation)
+              VALUES
+                  ('01J00000000000000000000001', 'AIR', 'Airbus', 165.80, 1.25),
+                  ('01J00000000000000000000002', 'MC', 'LVMH', 625.40, -0.85),
+                  ('01J00000000000000000000003', 'BNP', 'BNP Paribas', 72.35, 2.10),
+                  ('01J00000000000000000000004', 'TTE', 'TotalEnergies', 58.90, -1.30),
+                  ('01J00000000000000000000005', 'OR', 'L''Oréal', 385.60, 0.75),
+                  ('01J00000000000000000000006', 'SAN', 'Sanofi', 95.20, -0.45),
+                  ('01J00000000000000000000007', 'SU', 'Schneider Electric', 245.70, 1.80),
+                  ('01J00000000000000000000008', 'ORA', 'Orange', 12.45, 0.00),
+                  ('01J00000000000000000000009', 'CAP', 'Capgemini', 172.30, 2.45),
+                  ('01J00000000000000000000010', 'DSY', 'Dassault Systèmes', 38.65, -1.15);
