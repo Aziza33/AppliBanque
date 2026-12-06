@@ -1,15 +1,12 @@
 package com.AppliBanque.Appli.infrastructure.driving.rest.exception;
 
-// Notre exception métier
 import com.AppliBanque.Appli.domain.exception.ClientAlreadyExistsException;
-
-// Notre nouvelle exception métier : client inexistant
 import com.AppliBanque.Appli.domain.exception.ClientNotFoundException;
+import com.AppliBanque.Appli.domain.exception.UserAlreadyExistsException;
+import com.AppliBanque.Appli.domain.exception.UserNotFoundException;
 
-// Notre format de réponse d'erreur
 import com.AppliBanque.Appli.infrastructure.driving.rest.dto.ErrorResponse;
 
-// Les outils Spring
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpHeaders;
@@ -26,43 +23,35 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 
-// Gestion de la nullabilité avec JSpecify
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.access.AccessDeniedException;
+
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDateTime;
 
-// Cette annotation dit à Spring :
-// "Je m'occupe des erreurs des contrôleurs REST."
 @RestControllerAdvice
-
-// Les types sont considérés comme non nuls par défaut,
-// sauf lorsqu'ils sont explicitement annotés avec @Nullable.
 @NullMarked
 public class GlobalExceptionHandler
         extends ResponseEntityExceptionHandler {
 
     // ========================================
-    // 1. CLIENT DÉJÀ EXISTANT : 409
+    // 1. CLIENT OU UTILISATEUR EXISTANT : 409
     // ========================================
 
-    @ExceptionHandler(ClientAlreadyExistsException.class)
-    public ResponseEntity<ErrorResponse> handleClientExists(
-            ClientAlreadyExistsException exception
+    @ExceptionHandler({
+            ClientAlreadyExistsException.class,
+            UserAlreadyExistsException.class
+    })
+    public ResponseEntity<ErrorResponse> handleAlreadyExists(
+            RuntimeException exception
     ) {
 
-        // On prépare une fiche expliquant l'erreur.
-        ErrorResponse error = new ErrorResponse(
-                409,
-                "Conflict",
-                exception.getMessage(),
-                LocalDateTime.now()
+        return buildError(
+                HttpStatus.CONFLICT,
+                exception.getMessage()
         );
-
-        // On retourne HTTP 409 avec notre fiche.
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(error);
     }
 
     // ========================================
@@ -77,8 +66,6 @@ public class GlobalExceptionHandler
             WebRequest request
     ) {
 
-        // On récupère le premier message
-        // de validation rencontré.
         String message = exception.getBindingResult()
                 .getFieldErrors()
                 .stream()
@@ -86,16 +73,12 @@ public class GlobalExceptionHandler
                 .map(DefaultMessageSourceResolvable::getDefaultMessage)
                 .orElse("Données invalides");
 
-        ErrorResponse error = new ErrorResponse(
-                400,
-                "Bad Request",
-                message,
-                LocalDateTime.now()
-        );
-
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
-                .body(error);
+                .body(createError(
+                        HttpStatus.BAD_REQUEST,
+                        message
+                ));
     }
 
     // ========================================
@@ -110,17 +93,13 @@ public class GlobalExceptionHandler
             WebRequest request
     ) {
 
-        ErrorResponse error = new ErrorResponse(
-                405,
-                "Method Not Allowed",
-                "Cette méthode HTTP n'est pas autorisée",
-                LocalDateTime.now()
-        );
-
         return ResponseEntity
                 .status(HttpStatus.METHOD_NOT_ALLOWED)
                 .headers(headers)
-                .body(error);
+                .body(createError(
+                        HttpStatus.METHOD_NOT_ALLOWED,
+                        "Cette méthode HTTP n'est pas autorisée"
+                ));
     }
 
     // ========================================
@@ -135,16 +114,12 @@ public class GlobalExceptionHandler
             WebRequest request
     ) {
 
-        ErrorResponse error = new ErrorResponse(
-                404,
-                "Not Found",
-                "La ressource demandée est introuvable",
-                LocalDateTime.now()
-        );
-
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
-                .body(error);
+                .body(createError(
+                        HttpStatus.NOT_FOUND,
+                        "La ressource demandée est introuvable"
+                ));
     }
 
     // ========================================
@@ -160,9 +135,8 @@ public class GlobalExceptionHandler
             WebRequest request
     ) {
 
-        // On récupère le statut HTTP correspondant.
-        // HttpStatus.resolve() peut retourner null.
-        HttpStatus httpStatus = HttpStatus.resolve(status.value());
+        HttpStatus httpStatus =
+                HttpStatus.resolve(status.value());
 
         ErrorResponse error = new ErrorResponse(
                 status.value(),
@@ -188,71 +162,107 @@ public class GlobalExceptionHandler
             Exception exception
     ) {
 
-        ErrorResponse error = new ErrorResponse(
-                500,
-                "Internal Server Error",
-                "Une erreur interne est survenue",
-                LocalDateTime.now()
+        return buildError(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Une erreur interne est survenue"
         );
-
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(error);
     }
 
     // ========================================
     // 7. CLIENT INTROUVABLE : 404
     // ========================================
 
-    // Intercepte l'exception déclenchée lorsqu'un client
-    // n'existe pas dans la base de données.
     @ExceptionHandler(ClientNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleClientNotFound(
             ClientNotFoundException exception
     ) {
 
-        // On prépare une fiche expliquant l'erreur.
-        ErrorResponse error = new ErrorResponse(
-                404,
-                "Not Found",
-                exception.getMessage(),
-                LocalDateTime.now()
+        return buildError(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage()
         );
-
-        // On retourne HTTP 404 avec notre fiche.
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(error);
     }
 
     // ========================================
     // 8. ARGUMENTS INVALIDES : 400
     // ========================================
 
-    // Intercepte les exceptions déclenchées lorsqu'un
-    // argument transmis ne respecte pas les règles métier.
-    //
-    // Exemple : un nom de compte incompatible
-    // avec le type de compte bancaire sélectionné.
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(
             IllegalArgumentException exception
     ) {
 
-        // On récupère le message de l'exception.
-        String message = exception.getMessage();
+        return buildError(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage()
+        );
+    }
 
-        // On prépare une fiche expliquant l'erreur.
-        ErrorResponse error = new ErrorResponse(
-                400,
-                "Bad Request",
-                message != null ? message : "Argument invalide",
+    // ========================================
+    // 9. AUTHENTIFICATION INCORRECTE : 401
+    // TP6
+    // ========================================
+
+    @ExceptionHandler({
+            AuthenticationException.class,
+            UserNotFoundException.class
+    })
+    public ResponseEntity<ErrorResponse> handleAuthentication(
+            RuntimeException exception
+    ) {
+
+        // Message identique pour un login inconnu
+        // ou un mot de passe incorrect.
+        // Ne pas révéler l'existence d'un utilisateur.
+
+        return buildError(
+                HttpStatus.UNAUTHORIZED,
+                "Identifiants incorrects"
+        );
+    }
+
+    // ========================================
+    // 10. ACCÈS INTERDIT : 403
+    // TP6
+    // ========================================
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(
+            AccessDeniedException exception
+    ) {
+
+        return buildError(
+                HttpStatus.FORBIDDEN,
+                "Vous n'êtes pas autorisé à accéder à cette ressource"
+        );
+    }
+
+    // ========================================
+    // 11. MÉTHODES COMMUNES - DRY
+    // ========================================
+
+    // Construire le contenu de la réponse d'erreur
+    private ErrorResponse createError(
+            HttpStatus status,
+            @Nullable String message
+    ) {
+
+        return new ErrorResponse(
+                status.value(),
+                status.getReasonPhrase(),
+                message != null ? message : "Une erreur est survenue",
                 LocalDateTime.now()
         );
+    }
 
-        // On retourne HTTP 400 avec notre fiche.
+    // Construire la réponse HTTP
+    private ResponseEntity<ErrorResponse> buildError(
+            HttpStatus status,
+            @Nullable String message
+    ) {
+
         return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(error);
+                .status(status)
+                .body(createError(status, message));
     }
 }
