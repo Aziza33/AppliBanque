@@ -5,12 +5,9 @@ import com.AppliBanque.Appli.domain.model.User;
 import com.AppliBanque.Appli.domain.usecase.FindUser;
 import com.AppliBanque.Appli.domain.port.PasswordHasher;
 
-import com.AppliBanque.Appli.infrastructure.driving.security
-        .JwtAuthenticationFilter;
-import com.AppliBanque.Appli.infrastructure.driving.security
-        .JwtTokenService;
-import com.AppliBanque.Appli.infrastructure.driving.security
-        .UserPrincipal;
+import com.AppliBanque.Appli.infrastructure.driving.security.JwtAuthenticationFilter;
+import com.AppliBanque.Appli.infrastructure.driving.security.JwtTokenService;
+import com.AppliBanque.Appli.infrastructure.driving.security.UserPrincipal;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -45,8 +42,10 @@ public class SecurityConfiguration {
 
         return authentication -> {
 
+            // Récupérer le login
             String login = authentication.getName();
 
+            // Vérifier la présence du mot de passe
             if (!(authentication.getCredentials()
                     instanceof String password)) {
 
@@ -59,6 +58,7 @@ public class SecurityConfiguration {
 
             try {
 
+                // Rechercher l'utilisateur dans la base
                 user = findUser.execute(login);
 
             } catch (UserNotFoundException
@@ -80,11 +80,13 @@ public class SecurityConfiguration {
                 );
             }
 
+            // Construire le principal de l'utilisateur
             UserPrincipal principal = new UserPrincipal(
                     user.login(),
                     user.clientId()
             );
 
+            // Retourner l'utilisateur authentifié
             return new UsernamePasswordAuthenticationToken(
                     principal,
                     null,
@@ -120,10 +122,13 @@ public class SecurityConfiguration {
                         )
                 )
 
-                // Définir les autorisations
+                // ========================================
+                // 3. AUTORISATIONS DES ROUTES
+                // ========================================
+
                 .authorizeHttpRequests(auth -> auth
 
-                        // Ressources statiques
+                        // Ressources statiques publiques
                         .requestMatchers(
                                 "/css/**",
                                 "/js/**",
@@ -159,13 +164,29 @@ public class SecurityConfiguration {
                                 "/v3/api-docs/**"
                         ).permitAll()
 
-                        // Toutes les autres routes protégées
+                        // Interdire les anciennes routes
+                        // de gestion globale des clients
+                        .requestMatchers(
+                                "/",
+                                "/index",
+                                "/clients",
+                                "/clients/**",
+                                "/api/clients",
+                                "/api/clients/"
+                        ).denyAll()
+
+                        // Toutes les autres routes nécessitent
+                        // une authentification JWT valide
                         .anyRequest().authenticated()
                 )
 
-                // Gestion des erreurs de sécurité
+                // ========================================
+                // 4. GESTION DES ERREURS DE SÉCURITÉ
+                // ========================================
+
                 .exceptionHandling(exception -> exception
 
+                        // Erreur 401 : utilisateur non authentifié
                         .authenticationEntryPoint(
                                 (request, response, error) -> {
 
@@ -181,6 +202,7 @@ public class SecurityConfiguration {
                                 }
                         )
 
+                        // Erreur 403 : accès interdit
                         .accessDeniedHandler(
                                 (request, response, error) -> {
 
@@ -197,7 +219,12 @@ public class SecurityConfiguration {
                         )
                 )
 
-                // Exécuter le filtre JWT
+                // ========================================
+                // 5. FILTRE D'AUTHENTIFICATION JWT
+                // ========================================
+
+                // Vérifier le JWT avant l'authentification
+                // standard de Spring Security
                 .addFilterBefore(
                         new JwtAuthenticationFilter(
                                 jwtTokenService
