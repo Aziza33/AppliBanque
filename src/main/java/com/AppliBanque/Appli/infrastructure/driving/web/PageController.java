@@ -1,19 +1,13 @@
 package com.AppliBanque.Appli.infrastructure.driving.web;
 
-// Notre use case permettant de récupérer les clients
+import com.AppliBanque.Appli.domain.model.Client;
 import com.AppliBanque.Appli.domain.usecase.GetClient;
 import com.AppliBanque.Appli.domain.usecase.ListClients;
-
-// Notre use case permettant de créer un client
 import com.AppliBanque.Appli.domain.usecase.CreateClient;
-
-// Notre exception métier
 import com.AppliBanque.Appli.domain.exception.ClientAlreadyExistsException;
-
-// Notre DTO de création d'un client
+import com.AppliBanque.Appli.domain.exception.ClientNotFoundException;
 import com.AppliBanque.Appli.infrastructure.driving.rest.dto.CreateClientRequest;
 
-// Les outils Spring MVC
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,11 +17,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.validation.BindingResult;
 
-// Validation des données
 import jakarta.validation.Valid;
 
-// Cette annotation indique que notre contrôleur
-// retourne des pages HTML et non des données JSON.
 @Controller
 public class PageController {
 
@@ -60,17 +51,14 @@ public class PageController {
     @GetMapping({"/", "/index"})
     public String index(Model model) {
 
-        // Récupérer les clients grâce au use case existant
-        // et transmettre la liste à Thymeleaf.
-        model.addAttribute("clients", listClients.execute());
+        loadClients(model);
 
-        // Préparer un formulaire vide pour créer un client.
+        // Préparer un formulaire vide.
         model.addAttribute(
                 "clientForm",
                 new CreateClientRequest("", "")
         );
 
-        // Retourner le template index.html.
         return "index";
     }
 
@@ -81,17 +69,33 @@ public class PageController {
     @GetMapping("/clients/{id}")
     public String accounts(
             @PathVariable("id") String id,
-            Model model
+            Model model,
+            RedirectAttributes redirectAttributes
     ) {
 
-        // Transmettre l'identifiant du client à Thymeleaf.
-        model.addAttribute("clientId", id);
+        try {
 
-        // Les comptes seront chargés dynamiquement
-        // par Alpine.js via notre API REST.
+            // Récupérer le client depuis le domaine.
+            Client client = getClient.execute(id);
 
-        // Retourner le template accounts.html.
-        return "accounts";
+            // Transmettre les informations à Thymeleaf.
+            model.addAttribute("client", client);
+
+            // Transmettre son identifiant à Alpine.js.
+            model.addAttribute("clientId", client.id());
+
+            return "accounts";
+
+        } catch (ClientNotFoundException exception) {
+
+            // Gérer le cas d'un client inexistant.
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    exception.getMessage()
+            );
+
+            return "redirect:/index";
+        }
     }
 
     // ========================================
@@ -100,60 +104,60 @@ public class PageController {
 
     @PostMapping("/clients")
     public String create(
-
-            // Récupérer et valider les données du formulaire.
             @Valid @ModelAttribute("clientForm")
             CreateClientRequest request,
-
-            // Récupérer les éventuelles erreurs de validation.
             BindingResult bindingResult,
-
             Model model,
-
-            // Transmettre un message après la redirection.
             RedirectAttributes redirectAttributes
     ) {
 
-        // Vérifier si le formulaire contient des erreurs.
+        // Vérifier les erreurs de validation.
         if (bindingResult.hasErrors()) {
 
-            // Recharger la liste des clients.
-            model.addAttribute("clients", listClients.execute());
+            loadClients(model);
 
-            // Réafficher la page avec les erreurs.
             return "index";
         }
 
         try {
 
-            // Appeler notre use case pour créer le client.
+            // Créer le client via le use case.
             createClient.execute(
                     request.firstName(),
                     request.lastName()
             );
 
-            // Préparer un message de confirmation.
+            // Afficher un message de confirmation.
             redirectAttributes.addFlashAttribute(
                     "successMessage",
                     "Le client a été créé avec succès."
             );
 
-            // Rediriger vers la liste actualisée des clients.
             return "redirect:/index";
 
         } catch (ClientAlreadyExistsException exception) {
 
-            // Transmettre le message d'erreur métier.
             model.addAttribute(
                     "errorMessage",
                     exception.getMessage()
             );
 
-            // Recharger la liste des clients.
-            model.addAttribute("clients", listClients.execute());
+            loadClients(model);
 
-            // Réafficher le formulaire avec le message d'erreur.
             return "index";
         }
+    }
+
+    // ========================================
+    // 6. MÉTHODES PRIVÉES UTILITAIRES
+    // ========================================
+
+    // Centraliser le chargement des clients (DRY).
+    private void loadClients(Model model) {
+
+        model.addAttribute(
+                "clients",
+                listClients.execute()
+        );
     }
 }
