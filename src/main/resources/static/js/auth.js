@@ -79,10 +79,10 @@ const Auth = {
             throw new Error("Authentification requise");
         }
 
-        // Conserver les éventuels headers existants
+        // Conserver les headers existants
         const headers = new Headers(options.headers || {});
 
-        // Ajouter le JWT à la requête
+        // Ajouter le JWT
         headers.set("Authorization", `Bearer ${token}`);
 
         const response = await fetch(url, {
@@ -102,9 +102,10 @@ const Auth = {
     },
 
     // ========================================
-    // 4. APPEL AUX API D'AUTHENTIFICATION
+    // 4. CONNEXION ET INSCRIPTION
     // ========================================
 
+    // Méthode commune aux deux formulaires (DRY)
     async authenticate(url, credentials) {
 
         const response = await fetch(url, {
@@ -132,7 +133,7 @@ const Auth = {
             throw new Error("Token JWT manquant");
         }
 
-        // Enregistrer le token retourné par Spring Boot
+        // Enregistrer le JWT
         this.saveToken(data.token);
 
         // Rediriger vers l'espace bancaire
@@ -159,7 +160,6 @@ function loginManager() {
 
         async submitLogin() {
 
-            // Éviter les doubles soumissions
             if (this.loading) {
                 return;
             }
@@ -181,6 +181,122 @@ function loginManager() {
                 await Auth.authenticate(
                     "/api/auth/login",
                     {
+                        login: this.login.trim(),
+                        password: this.password
+                    }
+                );
+
+            } catch (error) {
+
+                this.errorMessage = error.message;
+
+            } finally {
+
+                this.loading = false;
+            }
+        }
+    };
+}
+
+
+// ========================================
+// 6. COMPOSANT ALPINE.JS D'INSCRIPTION
+// ========================================
+
+function registerManager() {
+
+    return {
+
+        // Données du formulaire
+        firstName: "",
+        lastName: "",
+        login: "",
+        password: "",
+        confirmPassword: "",
+
+        // États du composant
+        loading: false,
+        errorMessage: "",
+        showPassword: false,
+
+        // Vérifier la correspondance des mots de passe
+        get passwordsMatch() {
+
+            return this.password === this.confirmPassword;
+        },
+
+        // ========================================
+        // INSCRIPTION D'UN NOUVEL UTILISATEUR
+        // ========================================
+
+        async submitRegister() {
+
+            // Éviter les doubles soumissions
+            if (this.loading) {
+                return;
+            }
+
+            this.errorMessage = "";
+
+            // Vérifier les champs obligatoires
+            if (!this.firstName.trim()
+                || !this.lastName.trim()
+                || !this.login.trim()
+                || !this.password
+                || !this.confirmPassword) {
+
+                this.errorMessage =
+                    "Veuillez renseigner tous les champs.";
+
+                return;
+            }
+
+            // Vérifier la longueur du login
+            if (this.login.trim().length < 3) {
+
+                this.errorMessage =
+                    "L'identifiant doit contenir au moins 3 caractères.";
+
+                return;
+            }
+
+            // Vérifier la longueur du mot de passe
+            if (this.password.length < 8) {
+
+                this.errorMessage =
+                    "Le mot de passe doit contenir au moins 8 caractères.";
+
+                return;
+            }
+
+            // Respecter la limite de BCrypt
+            if (new TextEncoder().encode(this.password).length > 72) {
+
+                this.errorMessage =
+                    "Le mot de passe ne doit pas dépasser 72 octets.";
+
+                return;
+            }
+
+            // Vérifier la confirmation
+            if (!this.passwordsMatch) {
+
+                this.errorMessage =
+                    "Les mots de passe ne correspondent pas.";
+
+                return;
+            }
+
+            this.loading = true;
+
+            try {
+
+                // Réutiliser le service Auth (DRY)
+                await Auth.authenticate(
+                    "/api/auth/register",
+                    {
+                        firstName: this.firstName.trim(),
+                        lastName: this.lastName.trim(),
                         login: this.login.trim(),
                         password: this.password
                     }
