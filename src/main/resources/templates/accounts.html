@@ -8,42 +8,31 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>AppliBanque - Comptes bancaires</title>
+    <title>AppliBanque - Mes comptes bancaires</title>
 
-    <!-- Bootstrap 5 -->
+    <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
 
-    <!-- Notre fichier JavaScript -->
+    <!-- Styles communs -->
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+
+    <!-- Service d'authentification -->
+    <script th:src="@{/js/auth.js}" defer></script>
+
+    <!-- Gestion des comptes bancaires -->
     <script th:src="@{/js/app.js}" defer></script>
 
     <!-- Alpine.js -->
     <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"
             defer></script>
 
-    <style>
-        [x-cloak] {
-            display: none !important;
-        }
-
-        .client-avatar {
-            width: 52px;
-            height: 52px;
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            background-color: #e7f1ff;
-            color: #0d6efd;
-            font-size: 1.1rem;
-            font-weight: 700;
-        }
-    </style>
-
 </head>
 
-<body class="bg-light">
+<body class="bg-light d-flex flex-column min-vh-100"
+      x-data="accountManager()"
+      x-init="initialize()"
+      x-cloak>
 
 <!-- ======================================== -->
 <!-- 1. BARRE DE NAVIGATION                    -->
@@ -54,75 +43,113 @@
     <div class="container">
 
         <a class="navbar-brand fw-bold"
-           th:href="@{/index}">
+           th:href="@{/accounts}">
             AppliBanque
         </a>
 
-        <span class="navbar-text">
-            Espace de gestion bancaire
-        </span>
+        <div class="d-flex align-items-center gap-3">
+
+            <span class="navbar-text d-none d-md-inline">
+                Mon espace bancaire
+            </span>
+
+            <button type="button"
+                    class="btn btn-outline-light btn-sm"
+                    @click="logout()">
+                Déconnexion
+            </button>
+
+        </div>
 
     </div>
 
 </nav>
 
 <!-- ======================================== -->
-<!-- 2. INITIALISATION D'ALPINE.JS              -->
+<!-- 2. CHARGEMENT DU PROFIL                   -->
 <!-- ======================================== -->
 
-<main class="container py-5"
-      th:data-client-id="${clientId}"
-      x-data="accountManager($el.dataset.clientId)"
-      x-init="loadAccounts(); loadAccountTypes()"
-      x-cloak>
+<div class="container text-center py-5"
+     x-show="loadingProfile">
 
-    <!-- ======================================== -->
-    <!-- 3. EN-TÊTE DE LA PAGE                     -->
-    <!-- ======================================== -->
+    <div class="spinner-border text-primary"
+         role="status">
+    </div>
 
-    <a th:href="@{/index}"
-       class="btn btn-outline-secondary mb-4">
-        &larr; Retour aux clients
-    </a>
-
-    <h1 class="fw-bold">Comptes bancaires</h1>
-
-    <p class="text-secondary mb-4">
-        Consultez et gérez les comptes bancaires du client.
+    <p class="text-secondary mt-3">
+        Chargement de votre espace bancaire...
     </p>
 
-    <!-- Informations du client -->
+</div>
+
+<!-- Erreur de chargement du profil -->
+<div class="container py-5"
+     x-show="profileLoadFailed">
+
+    <div class="alert alert-danger" role="alert">
+
+        <p x-text="profileErrorMessage"></p>
+
+        <button type="button"
+                class="btn btn-outline-danger"
+                @click="initialize()">
+            Réessayer
+        </button>
+
+    </div>
+
+</div>
+
+<!-- ======================================== -->
+<!-- 3. ESPACE BANCAIRE PERSONNEL              -->
+<!-- ======================================== -->
+
+<main class="container py-5 flex-grow-1"
+      x-show="ready">
+
+    <h1 class="fw-bold">
+        Mes comptes bancaires
+    </h1>
+
+    <p class="text-secondary mb-4">
+        Consultez et gérez vos comptes en toute sécurité.
+    </p>
+
+    <!-- ======================================== -->
+    <!-- 4. PROFIL DU CLIENT CONNECTÉ              -->
+    <!-- ======================================== -->
+
     <div class="card shadow-sm border-0 mb-4">
 
         <div class="card-body d-flex align-items-center gap-3">
 
-            <!-- Initiales du client -->
+            <!-- Initiales -->
             <div class="client-avatar"
-                 th:text="${#strings.toUpperCase(
-                    #strings.substring(client.firstName(), 0, 1)
-                    + #strings.substring(client.lastName(), 0, 1)
-                 )}">
-                SM
+                 x-text="initials">
             </div>
 
             <div class="overflow-hidden">
 
-                <!-- Prénom et nom -->
+                <!-- Nom du client -->
                 <h2 class="h5 fw-bold mb-1"
-                    th:text="${client.firstName() + ' ' + client.lastName()}">
-                    Nom du client
+                    x-text="'Bonjour, ' + fullName">
                 </h2>
 
-                <p class="small text-secondary mb-1">
-                    Client AppliBanque
+                <!-- Indicateur de connexion -->
+                <p class="small text-success mb-1">
+
+                    <span class="status-dot"></span>
+
+                    Connecté à votre espace bancaire
+
                 </p>
 
-                <!-- Identifiant unique -->
+                <!-- Identifiant client -->
                 <p class="small text-secondary text-break mb-0">
 
                     Identifiant :
 
-                    <span th:text="${clientId}"></span>
+                    <span x-text="client?.id || ''"></span>
 
                 </p>
 
@@ -133,7 +160,7 @@
     </div>
 
     <!-- ======================================== -->
-    <!-- 4. MESSAGES DE CONFIRMATION ET D'ERREUR   -->
+    <!-- 5. MESSAGES DE CONFIRMATION ET D'ERREUR   -->
     <!-- ======================================== -->
 
     <div class="alert alert-success"
@@ -166,7 +193,7 @@
     </div>
 
     <!-- ======================================== -->
-    <!-- 5. INDICATEURS BANCAIRES                  -->
+    <!-- 6. INDICATEURS BANCAIRES                  -->
     <!-- ======================================== -->
 
     <div class="row g-3 mb-4">
@@ -223,7 +250,7 @@
     </div>
 
     <!-- ======================================== -->
-    <!-- 6. FORMULAIRE DE CRÉATION D'UN COMPTE     -->
+    <!-- 7. CRÉATION D'UN COMPTE BANCAIRE         -->
     <!-- ======================================== -->
 
     <div class="card shadow-sm border-0 mb-4">
@@ -250,7 +277,7 @@
 
             </div>
 
-            <!-- Formulaire géré par Alpine.js -->
+            <!-- Formulaire Alpine.js -->
             <form @submit.prevent="createAccount()">
 
                 <div class="row g-3">
@@ -357,7 +384,7 @@
     </div>
 
     <!-- ======================================== -->
-    <!-- 7. LISTE DES COMPTES BANCAIRES            -->
+    <!-- 8. LISTE DES COMPTES BANCAIRES            -->
     <!-- ======================================== -->
 
     <div class="card shadow-sm border-0">
@@ -365,14 +392,14 @@
         <div class="card-header bg-white py-3">
 
             <h2 class="h5 mb-0">
-                Liste des comptes bancaires
+                Mes comptes bancaires
             </h2>
 
         </div>
 
         <div class="card-body">
 
-            <!-- Chargement des comptes -->
+            <!-- Chargement -->
             <div class="text-center py-4"
                  x-show="loading">
 
@@ -386,13 +413,13 @@
 
             </div>
 
-            <!-- Aucun compte enregistré -->
+            <!-- Aucun compte -->
             <div class="text-center text-secondary py-4"
                  x-show="!loading
                     && !loadFailed
                     && accounts.length === 0">
 
-                Aucun compte bancaire enregistré.
+                Vous ne possédez encore aucun compte bancaire.
 
             </div>
 
@@ -471,7 +498,7 @@
 </main>
 
 <!-- ======================================== -->
-<!-- 8. PIED DE PAGE                           -->
+<!-- 9. FOOTER                                -->
 <!-- ======================================== -->
 
 <footer class="text-center text-secondary py-4">

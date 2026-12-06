@@ -42,10 +42,8 @@ public class SecurityConfiguration {
 
         return authentication -> {
 
-            // Récupérer le login
             String login = authentication.getName();
 
-            // Vérifier la présence du mot de passe
             if (!(authentication.getCredentials()
                     instanceof String password)) {
 
@@ -58,7 +56,6 @@ public class SecurityConfiguration {
 
             try {
 
-                // Rechercher l'utilisateur dans la base
                 user = findUser.execute(login);
 
             } catch (UserNotFoundException
@@ -69,7 +66,7 @@ public class SecurityConfiguration {
                 );
             }
 
-            // Comparer le mot de passe avec son hash
+            // Vérifier le mot de passe
             if (!passwordHasher.matches(
                     password,
                     user.password()
@@ -80,13 +77,12 @@ public class SecurityConfiguration {
                 );
             }
 
-            // Construire le principal de l'utilisateur
+            // Construire le principal authentifié
             UserPrincipal principal = new UserPrincipal(
                     user.login(),
                     user.clientId()
             );
 
-            // Retourner l'utilisateur authentifié
             return new UsernamePasswordAuthenticationToken(
                     principal,
                     null,
@@ -107,15 +103,13 @@ public class SecurityConfiguration {
 
         http
 
-                // Authentification par Bearer JWT,
-                // sans cookie d'authentification
+                // Authentification par Bearer JWT
                 .csrf(AbstractHttpConfigurer::disable)
 
-                // Désactiver les connexions par défaut
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
 
-                // Ne pas créer de session HTTP
+                // Pas de session HTTP côté serveur
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
@@ -137,8 +131,10 @@ public class SecurityConfiguration {
                                 "/error"
                         ).permitAll()
 
-                        // Pages de connexion et inscription
+                        // Pages publiques et navigation
                         .requestMatchers(
+                                "/",
+                                "/index",
                                 "/login",
                                 "/register"
                         ).permitAll()
@@ -149,9 +145,8 @@ public class SecurityConfiguration {
                                 "/api/auth/register"
                         ).permitAll()
 
-                        // Pages HTML sans données sensibles
-                        // Les données seront chargées par
-                        // Alpine.js avec le JWT
+                        // Structures HTML sans données sensibles
+                        // Les données sont chargées avec le JWT
                         .requestMatchers(
                                 "/accounts",
                                 "/stocks"
@@ -164,29 +159,25 @@ public class SecurityConfiguration {
                                 "/v3/api-docs/**"
                         ).permitAll()
 
-                        // Interdire les anciennes routes
-                        // de gestion globale des clients
+                        // Interdire les anciennes routes clients
                         .requestMatchers(
-                                "/",
-                                "/index",
                                 "/clients",
                                 "/clients/**",
                                 "/api/clients",
                                 "/api/clients/"
                         ).denyAll()
 
-                        // Toutes les autres routes nécessitent
-                        // une authentification JWT valide
+                        // Toutes les autres routes
+                        // nécessitent un JWT valide
                         .anyRequest().authenticated()
                 )
 
                 // ========================================
-                // 4. GESTION DES ERREURS DE SÉCURITÉ
+                // 4. GESTION DES ERREURS
                 // ========================================
 
                 .exceptionHandling(exception -> exception
 
-                        // Erreur 401 : utilisateur non authentifié
                         .authenticationEntryPoint(
                                 (request, response, error) -> {
 
@@ -202,7 +193,6 @@ public class SecurityConfiguration {
                                 }
                         )
 
-                        // Erreur 403 : accès interdit
                         .accessDeniedHandler(
                                 (request, response, error) -> {
 
@@ -220,11 +210,9 @@ public class SecurityConfiguration {
                 )
 
                 // ========================================
-                // 5. FILTRE D'AUTHENTIFICATION JWT
+                // 5. FILTRE JWT
                 // ========================================
 
-                // Vérifier le JWT avant l'authentification
-                // standard de Spring Security
                 .addFilterBefore(
                         new JwtAuthenticationFilter(
                                 jwtTokenService

@@ -2,47 +2,137 @@
 // 1. INITIALISATION DU COMPOSANT ALPINE.JS
 // ========================================
 
-function accountManager(clientId) {
+function accountManager() {
 
     return {
 
-        // Identifiant du client transmis par Thymeleaf
-        clientId: clientId,
-
-        // URL de notre API REST
-        apiUrl: `/api/clients/${encodeURIComponent(clientId)}/accounts`,
-
-        // URL de l'API des types de comptes bancaires
+        // URLs des API REST sécurisées
+        apiUrl: "/api/accounts",
         accountTypesUrl: "/api/account-types",
+        clientUrl: "/api/clients/me",
 
-        // Liste des comptes bancaires
+        // Informations du client connecté
+        client: null,
+
+        // Données bancaires
         accounts: [],
-
-        // Liste des types de comptes récupérés depuis Java
         accountTypes: [],
 
-        // Données du formulaire de création
+        // Formulaire de création
         newAccount: {
             name: "",
             type: ""
         },
 
         // États du composant
+        ready: false,
         loading: true,
-        submitting: false,
-        loadFailed: false,
-
-        // États du chargement des types de comptes
+        loadingProfile: true,
         loadingTypes: true,
+        submitting: false,
+
+        // Gestion des erreurs
+        loadFailed: false,
+        profileLoadFailed: false,
         typesLoadFailed: false,
 
-        // Messages affichés à l'utilisateur
         successMessage: "",
         errorMessage: "",
+        profileErrorMessage: "",
         typesErrorMessage: "",
 
         // ========================================
-        // 2. CHARGER LES COMPTES BANCAIRES
+        // 2. INITIALISER L'ESPACE BANCAIRE
+        // ========================================
+
+        async initialize() {
+
+            // Vérifier la présence du JWT
+            if (!Auth.requireAuth()) {
+                return;
+            }
+
+            // Charger le profil et vérifier le JWT
+            // auprès du serveur
+            await this.loadProfile();
+
+            if (!this.client) {
+                return;
+            }
+
+            this.ready = true;
+
+            // Charger les données bancaires en parallèle
+            await Promise.all([
+                this.loadAccounts(),
+                this.loadAccountTypes()
+            ]);
+        },
+
+        // ========================================
+        // 3. CHARGER LE PROFIL CLIENT
+        // ========================================
+
+        async loadProfile() {
+
+            this.loadingProfile = true;
+            this.profileLoadFailed = false;
+            this.profileErrorMessage = "";
+            this.client = null;
+
+            try {
+
+                const response = await Auth.fetch(
+                    this.clientUrl
+                );
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        await Auth.getErrorMessage(response)
+                    );
+                }
+
+                this.client = await response.json();
+
+            } catch (error) {
+
+                this.profileLoadFailed = true;
+                this.profileErrorMessage = error.message;
+
+            } finally {
+
+                this.loadingProfile = false;
+            }
+        },
+
+        // ========================================
+        // 4. INFORMATIONS DU CLIENT
+        // ========================================
+
+        get fullName() {
+
+            if (!this.client) {
+                return "";
+            }
+
+            return `${this.client.firstName} ${this.client.lastName}`;
+        },
+
+        get initials() {
+
+            if (!this.client) {
+                return "";
+            }
+
+            return (
+                this.client.firstName.charAt(0)
+                + this.client.lastName.charAt(0)
+            ).toUpperCase();
+        },
+
+        // ========================================
+        // 5. CHARGER LES COMPTES BANCAIRES
         // ========================================
 
         async loadAccounts() {
@@ -53,55 +143,49 @@ function accountManager(clientId) {
 
             try {
 
-                // Envoyer une requête GET à notre API REST
-                const response = await fetch(this.apiUrl);
+                // Auth.fetch ajoute automatiquement le JWT
+                const response = await Auth.fetch(
+                    this.apiUrl
+                );
 
-                // Vérifier si la requête a réussi
                 if (!response.ok) {
+
                     throw new Error(
-                        await this.getErrorMessage(response)
+                        await Auth.getErrorMessage(response)
                     );
                 }
 
-                // Convertir la réponse JSON
-                // et mettre à jour la liste des comptes
                 this.accounts = await response.json();
 
             } catch (error) {
 
-                // Signaler l'échec du chargement
                 this.loadFailed = true;
-
-                // Afficher le message d'erreur
                 this.errorMessage = error.message;
-
-                console.error(error);
 
             } finally {
 
-                // Arrêter l'indicateur de chargement
                 this.loading = false;
             }
         },
 
         // ========================================
-        // 3. CRÉER UN COMPTE BANCAIRE
+        // 6. CRÉER UN COMPTE BANCAIRE
         // ========================================
 
         async createAccount() {
 
-            // Éviter une double soumission
             if (this.submitting) {
                 return;
             }
 
-            // Réinitialiser les messages
             this.successMessage = "";
             this.errorMessage = "";
 
-            // Vérifier que les données sont disponibles
-            if (this.loadingTypes || this.typesLoadFailed
-                || this.loading || this.loadFailed) {
+            // Vérifier la disponibilité des données
+            if (this.loadingTypes
+                || this.typesLoadFailed
+                || this.loading
+                || this.loadFailed) {
 
                 this.errorMessage =
                     "Les données nécessaires ne sont pas disponibles.";
@@ -109,7 +193,7 @@ function accountManager(clientId) {
                 return;
             }
 
-            // Vérifier les données du formulaire
+            // Vérifier les champs du formulaire
             if (!this.newAccount.name.trim()
                 || !this.newAccount.type) {
 
@@ -119,9 +203,10 @@ function accountManager(clientId) {
                 return;
             }
 
-            // Vérifier que le nom appartient à la liste
-            // des noms autorisés pour le type sélectionné
-            if (!this.allowedNames.includes(this.newAccount.name)) {
+            // Vérifier la cohérence du nom et du type
+            if (!this.allowedNames.includes(
+                this.newAccount.name
+            )) {
 
                 this.errorMessage =
                     "Le nom du compte sélectionné n'est pas autorisé.";
@@ -133,26 +218,27 @@ function accountManager(clientId) {
 
             try {
 
-                // Envoyer une requête POST à notre API REST
-                const response = await fetch(this.apiUrl, {
+                // Envoyer les données avec le JWT
+                const response = await Auth.fetch(
+                    this.apiUrl,
+                    {
+                        method: "POST",
 
-                    method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
 
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
+                        body: JSON.stringify({
+                            name: this.newAccount.name.trim(),
+                            type: this.newAccount.type
+                        })
+                    }
+                );
 
-                    // Convertir les données JavaScript en JSON
-                    body: JSON.stringify({
-                        name: this.newAccount.name.trim(),
-                        type: this.newAccount.type
-                    })
-                });
-
-                // Vérifier si la création a réussi
                 if (!response.ok) {
+
                     throw new Error(
-                        await this.getErrorMessage(response)
+                        await Auth.getErrorMessage(response)
                     );
                 }
 
@@ -162,47 +248,43 @@ function accountManager(clientId) {
                     type: ""
                 };
 
-                // Afficher un message de confirmation
+                // Actualiser la liste des comptes
+                await this.loadAccounts();
+
                 this.successMessage =
                     "Le compte bancaire a été créé avec succès.";
 
-                // Actualiser la liste sans recharger la page
-                await this.loadAccounts();
-
             } catch (error) {
 
-                // Afficher le message d'erreur
                 this.errorMessage = error.message;
-
-                console.error(error);
 
             } finally {
 
-                // Réactiver le bouton de création
                 this.submitting = false;
             }
         },
 
         // ========================================
-        // 4. CALCULER LE SOLDE TOTAL
+        // 7. CALCULER LE SOLDE TOTAL
         // ========================================
 
         get totalBalance() {
 
-            // Additionner les soldes en centimes
-            // pour limiter les erreurs d'arrondi JavaScript
+            // Calcul en centimes pour limiter
+            // les erreurs d'arrondi
             const totalInCents = this.accounts.reduce(
                 (total, account) =>
-                    total + Math.round(Number(account.balance) * 100),
+                    total + Math.round(
+                        Number(account.balance) * 100
+                    ),
                 0
             );
 
-            // Convertir le résultat en euros
             return totalInCents / 100;
         },
 
         // ========================================
-        // 5. FORMATER LES MONTANTS EN EUROS
+        // 8. FORMATER LES MONTANTS
         // ========================================
 
         formatBalance(balance) {
@@ -214,47 +296,7 @@ function accountManager(clientId) {
         },
 
         // ========================================
-        // 6. AFFICHER LES TYPES DE COMPTES
-        // ========================================
-
-        getAccountLabel(type) {
-
-            // Correspondance avec notre enum Java AccountType
-            // récupérée dynamiquement depuis notre API REST
-            const accountType = this.accountTypes.find(
-                item => item.type === type
-            );
-
-            // Retourner le libellé français
-            // ou le type d'origine s'il est inconnu
-            return accountType ? accountType.label : type;
-        },
-
-        // ========================================
-        // 7. GÉRER LES ERREURS DE L'API REST
-        // ========================================
-
-        async getErrorMessage(response) {
-
-            try {
-
-                // Récupérer notre ErrorResponse Java
-                const error = await response.json();
-
-                // Retourner le message envoyé par le backend
-                return error.message
-                    || `Erreur HTTP : ${response.status}`;
-
-            } catch {
-
-                // Message par défaut si la réponse
-                // ne contient pas de JSON valide
-                return `Erreur HTTP : ${response.status}`;
-            }
-        },
-
-        // ========================================
-        // 8. CHARGER LES TYPES DE COMPTES
+        // 9. CHARGER LES TYPES DE COMPTES
         // ========================================
 
         async loadAccountTypes() {
@@ -265,73 +307,87 @@ function accountManager(clientId) {
 
             try {
 
-                // Envoyer une requête GET à notre API REST
-                const response = await fetch(this.accountTypesUrl);
+                const response = await Auth.fetch(
+                    this.accountTypesUrl
+                );
 
-                // Vérifier si la requête a réussi
                 if (!response.ok) {
+
                     throw new Error(
-                        await this.getErrorMessage(response)
+                        await Auth.getErrorMessage(response)
                     );
                 }
 
-                // Récupérer les types et les noms autorisés
-                // définis dans notre enum Java AccountType
                 this.accountTypes = await response.json();
 
             } catch (error) {
 
-                // Signaler l'échec du chargement
                 this.typesLoadFailed = true;
-
-                // Afficher le message d'erreur
                 this.typesErrorMessage = error.message;
-
-                console.error(error);
 
             } finally {
 
-                // Arrêter l'indicateur de chargement
                 this.loadingTypes = false;
             }
         },
 
         // ========================================
-        // 9. RÉCUPÉRER LES NOMS AUTORISÉS
+        // 10. AFFICHER LES LIBELLÉS DES TYPES
+        // ========================================
+
+        getAccountLabel(type) {
+
+            const accountType = this.accountTypes.find(
+                item => item.type === type
+            );
+
+            return accountType
+                ? accountType.label
+                : type;
+        },
+
+        // ========================================
+        // 11. RÉCUPÉRER LES NOMS AUTORISÉS
         // ========================================
 
         get allowedNames() {
 
-            // Rechercher le type sélectionné dans le formulaire
             const selectedType = this.accountTypes.find(
                 item => item.type === this.newAccount.type
             );
 
-            // Retourner les noms autorisés pour ce type
-            // ou une liste vide si aucun type n'est sélectionné
-            return selectedType ? selectedType.allowedNames : [];
+            return selectedType
+                ? selectedType.allowedNames
+                : [];
         },
 
         // ========================================
-        // 10. GÉRER LE CHANGEMENT DE TYPE
+        // 12. GÉRER LE CHANGEMENT DE TYPE
         // ========================================
 
         onTypeChange() {
 
-            // Réinitialiser les messages
             this.errorMessage = "";
             this.successMessage = "";
 
-            // Réinitialiser le nom du compte
-            // pour éviter de conserver un nom incompatible
             this.newAccount.name = "";
 
-            // Si un seul nom est autorisé,
-            // le sélectionner automatiquement
+            // Sélection automatique si un seul nom
+            // est autorisé
             if (this.allowedNames.length === 1) {
 
-                this.newAccount.name = this.allowedNames[0];
+                this.newAccount.name =
+                    this.allowedNames[0];
             }
+        },
+
+        // ========================================
+        // 13. DÉCONNEXION
+        // ========================================
+
+        logout() {
+
+            Auth.logout();
         }
     };
 }
