@@ -400,11 +400,109 @@ Les tests Gradle et le build complet ont été exécutés avec succès.
 
 ## 11. Contexte pédagogique
 
-Projet réalisé dans le cadre du Master Informatique à Ynov Campus.
+Ce projet a été réalisé dans le cadre du Master Informatique à Ynov Campus Bordeaux.
 
-- TP5 : création de l'interface Web avec Thymeleaf et Alpine.js.
-- TP6 : sécurisation de l'application avec Spring Security et JWT.
-- Évaluation : intégration d'une fonctionnalité de consultation des cours de bourse respectant l'architecture existante.
+AppliBanque est un projet fil rouge développé progressivement au cours de six travaux pratiques (TP1 à TP6), puis enrichi d'une nouvelle fonctionnalité dans le cadre de l'évaluation finale.
+
+### TP1 à TP6 — Construction progressive de l'application bancaire
+
+Les six travaux pratiques ont permis de mettre en œuvre les compétences suivantes :
+
+- Modélisation du domaine métier bancaire.
+- Mise en place d'une architecture hexagonale (Ports and Adapters).
+- Application des principes DDD, SOLID et DRY.
+- Développement des modèles métier, ports et cas d'utilisation.
+- Mise en place de Spring Boot et de l'injection de dépendances.
+- Développement et documentation des API REST.
+- Gestion des clients et des comptes bancaires.
+- Validation des données et gestion centralisée des exceptions.
+- Persistance des données avec PostgreSQL et Spring Data JPA.
+- Gestion des migrations avec Liquibase.
+- Développement d'une interface Web avec Thymeleaf et Alpine.js.
+- Sécurisation de l'application avec Spring Security, BCrypt et JWT.
+- Réalisation de tests automatisés et fonctionnels.
+- Gestion du versionnement avec Git et GitHub.
+
+### Évaluation finale — Consultation des cours de bourse
+
+L'évaluation finale consiste à faire évoluer l'application bancaire existante en intégrant une fonctionnalité de consultation des cours de bourse.
+
+Cette évolution comprend :
+
+- La création d'un nouveau modèle métier Stock.
+- La définition d'un port de persistance et d'un cas d'utilisation.
+- La création d'une table PostgreSQL indépendante.
+- L'initialisation de dix cours de bourse fictifs avec Liquibase.
+- L'implémentation d'un adaptateur de persistance JPA.
+- L'exposition d'une API REST sécurisée par JWT.
+- Le développement d'une interface Thymeleaf et Alpine.js.
+- L'intégration d'indicateurs boursiers et d'une recherche dynamique.
+- La mutualisation des éléments communs de l'interface avec les fragments Thymeleaf.
+- La vérification de la non-régression des fonctionnalités existantes.
+
+### Objectifs pédagogiques
+
+## 13. Contexte pédagogique
+
+Ce projet a été réalisé dans le cadre du Master Informatique à Ynov Campus Bordeaux.
+
+AppliBanque est un projet fil rouge développé progressivement au cours de six travaux pratiques (TP1 à TP6), complétés par un TP supplémentaire consacré à l'intégration d'un nouveau cas d'utilisation métier.
+
+### TP1 à TP6 — Construction progressive de l'application bancaire
+
+Les six travaux pratiques ont permis de mettre en œuvre les compétences suivantes :
+
+- Modélisation du domaine métier bancaire.
+- Mise en place d'une architecture hexagonale (Ports and Adapters).
+- Application des principes DDD, SOLID et DRY.
+- Développement des modèles métier, ports et cas d'utilisation.
+- Mise en place de Spring Boot et de l'injection de dépendances.
+- Développement et documentation des API REST.
+- Gestion des clients et des comptes bancaires.
+- Validation des données et gestion centralisée des exceptions.
+- Persistance des données avec PostgreSQL et Spring Data JPA.
+- Gestion des migrations avec Liquibase.
+- Développement d'une interface Web avec Thymeleaf et Alpine.js.
+- Sécurisation de l'application avec Spring Security, BCrypt et JWT.
+- Réalisation de tests automatisés et fonctionnels.
+- Gestion du versionnement avec Git et GitHub.
+
+### TP supplémentaire — Intégration d'un nouveau use case
+
+L'objectif de ce TP est de faire évoluer l'application bancaire existante en ajoutant un nouveau cas d'utilisation : la consultation des cours de bourse (ListStocks).
+
+Cette évolution permet de mettre en pratique l'extensibilité de l'architecture hexagonale sans remettre en cause les fonctionnalités existantes.
+
+Les développements réalisés comprennent :
+
+- Création du modèle métier Stock.
+- Définition du port StockRepository.
+- Implémentation du use case ListStocks.
+- Création d'une table PostgreSQL indépendante.
+- Initialisation de dix cours de bourse fictifs avec Liquibase.
+- Implémentation d'un adaptateur de persistance JPA.
+- Injection des dépendances.
+- Exposition d'une API REST sécurisée par JWT.
+- Développement d'une page Thymeleaf avec Alpine.js.
+- Intégration d'indicateurs boursiers et d'une recherche dynamique.
+- Mutualisation des éléments communs avec les fragments Thymeleaf.
+- Vérification de la non-régression des fonctionnalités existantes.
+
+### Objectifs pédagogiques
+
+Ce projet fil rouge permet de mettre en pratique l'ensemble du cycle de développement d'une application full-stack Java :
+
+- Analyse et modélisation métier.
+- Conception architecturale.
+- Développement backend et frontend.
+- Persistance des données.
+- Sécurisation des échanges.
+- Tests et validation.
+- Documentation technique.
+- Gestion de versions.
+- Évolution d'une application existante.
+
+L'intégration du nouveau use case ListStocks illustre les avantages d'une architecture modulaire, faiblement couplée, maintenable et extensible.
 
 ## Auteur
 
